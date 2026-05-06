@@ -1,0 +1,40 @@
+import { Body, Controller, HttpStatus, Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
+
+import { GeminiService } from './gemini.service';
+import { BasicPromptDto } from './dtos/basic-prompt.dto';
+
+// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+@Controller('gemini')
+export class GeminiController {
+  constructor(private readonly geminiService: GeminiService) { }
+
+  // -----------------------------------------------------
+  @Post('basic-prompt')
+  async basicPrompt(@Body() basicPromptDto: BasicPromptDto) {
+    return this.geminiService.basicPrompt(basicPromptDto);
+  }
+  // -----------------------------------------------------
+  @Post('basic-prompt-stream')
+  async basicPromptStream(
+    @Body() basicPromptDto: BasicPromptDto,
+    @Res() res: Response,
+    // TODO: files
+  ) {
+    const stream = await this.geminiService.basicPromptStream(basicPromptDto);
+
+    // res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Content-Type', 'text/plain');
+    res.status(HttpStatus.OK);
+
+    for await (const chunk of stream) {
+      const piece = chunk.text;
+      console.log(piece);
+
+      res.write(piece);
+    }
+    res.end();
+  }
+  // -----------------------------------------------------
+}
+// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
